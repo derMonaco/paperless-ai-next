@@ -9,6 +9,7 @@ const axios = require('axios');
 const OpenAI = require('openai');
 const config = require('../config/config');
 const AzureOpenAI = require('openai').AzureOpenAI;
+const azureClientFactory = require('./azureClientFactory');
 const emptyVar = null;
 
 class ManualService {
@@ -19,12 +20,7 @@ class ManualService {
                 baseUrl: config.custom.apiUrl
             });
         }else if (config.aiProvider === 'azure'){
-            this.openai = new AzureOpenAI({
-                    apiKey: config.azure.apiKey,
-                    endpoint: config.azure.endpoint,
-                    deploymentName: config.azure.deploymentName,
-                    apiVersion: config.azure.apiVersion
-                  });
+            this.openai = azureClientFactory.createAzureOpenAIClient();
         } else {            
             this.openai = new OpenAI({ apiKey: config.openai.apiKey });
             this.ollama = axios.create({

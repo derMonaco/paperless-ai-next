@@ -9,6 +9,7 @@ const axios = require('axios');
 const OpenAI = require('openai');
 const AzureOpenAI = require('openai').AzureOpenAI;
 const config = require('../config/config');
+const azureClientFactory = require('./azureClientFactory');
 const paperlessService = require('./paperlessService');
 const fs = require('fs').promises;
 const path = require('path');
@@ -23,12 +24,7 @@ class AzureOpenAIService {
 
   initialize() {
     if (!this.client && config.aiProvider === 'azure') {
-      this.client = new AzureOpenAI({
-        apiKey: config.azure.apiKey,
-        endpoint: config.azure.endpoint,
-        deploymentName: config.azure.deploymentName,
-        apiVersion: config.azure.apiVersion
-      });
+      this.client = azureClientFactory.createAzureOpenAIClient();
     }
   }
 
@@ -433,10 +429,16 @@ class AzureOpenAIService {
       }
 
       const url = `${endpoint}/openai/deployments/${model}?api-version=${encodeURIComponent(apiVersion)}`;
+      const headers = {};
+      if (azureClientFactory.isEntraMode()) {
+        const token = await azureClientFactory.getBearerToken();
+        if (!token) throw new Error('Failed to acquire Entra bearer token');
+        headers['Authorization'] = `Bearer ${token}`;
+      } else {
+        headers['api-key'] = config.azure.apiKey;
+      }
       const response = await axios.get(url, {
-        headers: {
-          'api-key': config.azure.apiKey
-        },
+        headers,
         timeout: 10000
       });
 

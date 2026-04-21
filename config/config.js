@@ -163,6 +163,25 @@ const applyRuntimeOverrides = () => {
 
 applyRuntimeOverrides();
 
+// Bridge AZURE_ENTRA_* env vars to the names @azure/identity's
+// DefaultAzureCredential / EnvironmentCredential expect. Only set when
+// AZURE_AUTH_MODE indicates Entra and the target var isn't already set.
+const bridgeAzureEntraEnv = () => {
+  const mode = String(process.env.AZURE_AUTH_MODE || '').trim().toLowerCase();
+  if (mode !== 'entra' && mode !== 'aad' && mode !== 'azuread') return;
+  const map = {
+    AZURE_ENTRA_TENANT_ID: 'AZURE_TENANT_ID',
+    AZURE_ENTRA_CLIENT_ID: 'AZURE_CLIENT_ID',
+    AZURE_ENTRA_CLIENT_SECRET: 'AZURE_CLIENT_SECRET',
+  };
+  Object.entries(map).forEach(([from, to]) => {
+    const v = process.env[from];
+    if (v && !process.env[to]) process.env[to] = v;
+  });
+};
+
+bridgeAzureEntraEnv();
+
 const requestedLogLevel = process.env.LOG_LEVEL;
 const logLevel = normalizeLogLevel(requestedLogLevel);
 if (requestedLogLevel && String(requestedLogLevel).trim().toLowerCase() !== logLevel) {
@@ -342,7 +361,13 @@ module.exports = {
     apiKey: process.env.AZURE_API_KEY || '',
     endpoint: process.env.AZURE_ENDPOINT || '',
     deploymentName: process.env.AZURE_DEPLOYMENT_NAME || '',
-    apiVersion: process.env.AZURE_API_VERSION || '2023-05-15'
+    apiVersion: process.env.AZURE_API_VERSION || '2023-05-15',
+    authMode: String(process.env.AZURE_AUTH_MODE || 'key').trim().toLowerCase(),
+    entra: {
+      tenantId: process.env.AZURE_ENTRA_TENANT_ID || '',
+      clientId: process.env.AZURE_ENTRA_CLIENT_ID || '',
+      scope: process.env.AZURE_ENTRA_SCOPE || 'https://cognitiveservices.azure.com/.default'
+    }
   },
   mistralOcr: {
     enabled: parseEnvBoolean(process.env.MISTRAL_OCR_ENABLED, 'no'),

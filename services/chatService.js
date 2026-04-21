@@ -9,6 +9,7 @@ const stream = require('stream');
 const { promisify } = require('util');
 const pipeline = promisify(stream.pipeline);
 const { OpenAI } = require('openai');
+const azureClientFactory = require('./azureClientFactory');
 
 class ChatService {
   constructor() {
@@ -162,12 +163,8 @@ class ChatService {
           }
         }
       } else if (aiProvider === 'azure') {
-        // Use OpenAI SDK with Azure configuration
-        const azureOpenAI = new OpenAI({
-          apiKey: process.env.AZURE_API_KEY,
-          baseURL: `${process.env.AZURE_ENDPOINT}/openai/deployments/${process.env.AZURE_DEPLOYMENT_NAME}`,
-          defaultQuery: { 'api-version': process.env.AZURE_API_VERSION },
-        });
+        // Use AzureOpenAI client (supports both API key and Entra/AAD bearer token)
+        const azureOpenAI = azureClientFactory.createAzureOpenAIClient();
 
         const stream = await azureOpenAI.chat.completions.create({
           model: process.env.AZURE_DEPLOYMENT_NAME,
