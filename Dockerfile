@@ -18,6 +18,10 @@ COPY --chown=node:node OPENAPI ./OPENAPI/
 COPY --chown=node:node scripts ./scripts/
 COPY --chown=node:node schemas.js swagger.js ecosystem.config.js package.json ./
 
+# Install any deps not present in the base image (e.g., @azure/identity for Entra auth).
+# --omit=dev keeps the image lean; npm reuses the existing /app/node_modules from the base.
+RUN npm install --omit=dev --no-audit --no-fund --prefer-offline @azure/identity@^4.5.0
+
 # Make startup script executable
 RUN chmod +x start-services.sh docker-entrypoint.sh
 
